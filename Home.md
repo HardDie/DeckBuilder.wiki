@@ -26,18 +26,3 @@ cmd → application → api + servers → services → repositories → db
 Servers must not import fsentry. `internal/api` must not contain business rules.
 
 Decisions: [docs/architecture](https://github.com/HardDie/DeckBuilder/tree/master/docs/architecture). Scenarios: [docs/use-cases](https://github.com/HardDie/DeckBuilder/tree/master/docs/use-cases).
-
-## Publishing these pages
-
-The markdown in `docs/wiki/` in the source repository is the source for the GitHub wiki (`https://github.com/HardDie/DeckBuilder/wiki`). Copy `*.md` (including `_Sidebar.md` and `_Footer.md`) into the wiki git remote:
-
-```bash
-git clone https://github.com/HardDie/DeckBuilder.wiki.git
-cp /path/to/DeckBuilder/docs/wiki/*.md DeckBuilder.wiki/
-cd DeckBuilder.wiki
-git add .
-git commit -m "Sync wiki from repo docs/wiki/"
-git push
-```
-
-GitHub wiki links in these files are **page slugs without `.md`**, for example `[DB](DB)` → `https://github.com/HardDie/DeckBuilder/wiki/DB`.
