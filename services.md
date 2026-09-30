@@ -1,5 +1,7 @@
 # `internal/services`
 
+Developer reference. The map of the project is [Internals](Internals).
+
 Rules that are not HTTP and not disk. Each package: `contract.go` + `service.go` (+ `*_test.go` / fuzz).
 
 ## Catalog (`game`, `collection`, `deck`, `card`)
@@ -12,6 +14,8 @@ Typical fields: `cfg`, `repository*`.
 | `List(sortField, search)` | `GetAll` then in-memory filter + `utils.Sort` | servers |
 | `GetImage` | repository binary + content type | `servers/image` |
 | `Duplicate` (game) | repository duplicate | game server |
+| `Export` (game) | zip bytes of the game folder | `game.Export` binding |
+| `Import` (game) | create a game from zip bytes; optional name | `game.Import` binding |
 
 Collection/deck/card methods take parent ids (`gameID`, …) from the URL.
 
@@ -19,9 +23,8 @@ Collection/deck/card methods take parent ids (`gameID`, …) from the URL.
 
 | Method | Behavior | Called from |
 |---|---|---|
-| `Quit` | `os.Exit` after delay unless `cfg.Debug` | system server |
-| `GetSettings` | defaults merged with db settings | GET settings; generator (scale, shadow) |
-| `UpdateSettings` | today only persists `lang` if `en`/`ru` | PATCH settings |
+| `GetSettings` | defaults merged with db settings | `GetSettings` binding; generator (scale, shadow) |
+| `UpdateSettings` | today only persists `lang` if `en`/`ru` | `UpdateSettings` binding |
 
 Holds `repositorySettings` built from `db/settings`.
 
@@ -29,13 +32,13 @@ Holds `repositorySettings` built from `db/settings`.
 
 | Method | Behavior |
 |---|---|
-| `GenerateGame` | Starts a goroutine; HTTP returns immediately. Walks game → collections → decks → cards, draws sheets via `page_drawer`, writes PNGs + TTS JSON under `cfg.Results()`, updates `progress`, optionally `services/tts.SendToTTS`. |
+| `GenerateGame` | Starts a goroutine; the binding returns immediately. Walks game → collections → decks → cards, draws sheets via `page_drawer`, writes PNGs + TTS JSON under `cfg.Results()`, updates `progress`, optionally `services/tts.SendToTTS`. |
 
 Depends on game/collection/deck/card **services** plus system (settings) and TTS. Do not start a second generate; progress is a process singleton.
 
 ## `search`
 
-`RecursiveSearch(sort, search, gameID, collectionID)` walks services according to how many ids are set (all games vs one game vs one collection). Used by `servers/search`.
+`RecursiveSearch(sort, search, gameID, collectionID)` walks services according to how many ids are set (all games vs one game vs one collection). Used by the search binding.
 
 ## `replace`
 
@@ -44,7 +47,7 @@ Depends on game/collection/deck/card **services** plus system (settings) and TTS
 | `Prepare` | Unique FaceURL/BackURL keys from a Saved Object JSON |
 | `Replace` | Apply mapping file; used so hosted URLs replace `file://` |
 
-Used by `servers/replace`. Operates on `tts_entity` JSON, not the catalog.
+Used by `bindings/replace`. Operates on `tts_entity` JSON, not the catalog.
 
 ## `tts`
 

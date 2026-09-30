@@ -1,30 +1,31 @@
 # Overview
 
-DeckBuilder’s Go process is a loopback HTTP server (`127.0.0.1:5000`). The Vue GUI is a separate repo; production assets are embedded from `web/dist`.
+Developer reference. The map of the project is [Internals](Internals).
+
+DeckBuilder’s UI is the Wails window at the repo root. The same process is a loopback HTTP server (`127.0.0.1:5000`) for entity images and `GET /api/tts/data`.
 
 ## Request flow (catalog example)
 
-Creating a game:
+Creating a game (desktop):
 
-1. Mux hits a handler registered in `internal/api` (`POST /api/games` → `servers/game.CreateHandler`).
-2. The **server** parses multipart (`name`, `description`, `image`, `imageFile`) and calls the **service**.
-3. The **service** forwards to the **repository** (no extra rules on create).
-4. The **repository** calls **db** `Create`, then optionally downloads or stores a binary image.
-5. **db** talks to fsentry: `CreateFolder` under `games/`.
-6. The server maps the **entity** to a **dto** (`CachedImage` URL) and `network.Response` wraps `{ "data": … }`.
+1. Wails `App.CreateGame` maps fields and calls the **service**.
+2. The **service** forwards to the **repository** (no extra rules on create).
+3. The **repository** calls **db** `Create`, then optionally downloads or stores a binary image.
+4. **db** talks to fsentry: `CreateFolder` under `games/`.
+5. The binding maps the **entity** to a **dto** (`CachedImage` URL) and returns `{ "data": … }`.
 
-List/search add filtering and sorting in the **service**, not in db.
+List/search add filtering and sorting in the **service**, not in db. Game zip export is the `game.Export` binding (native save dialog, then write the zip). Game zip import is the `game.Import` binding (zip bytes and an optional name).
 
-## Two fsentry handles
+## One fsentry handle
 
-`application.Get` builds both:
+`application.Get` builds a single `*fsentry.DB`:
 
-| Variable | Type | Module | Used by |
-|---|---|---|---|
-| `fs` | legacy `internal/fsentry` `IFSEntry` (`NewFSEntry`) | vendored v0.0.11 | `db/core`, `db/card` |
-| `db` | `github.com/HardDie/fsentry` `*DB` (`New` + `Init`) | v0.1.x | `db/settings`, `db/game`, `db/collection`, `db/deck` |
+```go
+db := fsentry.New(cfg.Data, fsentry.WithPretty())
+db.Init() // production lock file `.fsentry.lock`
+```
 
-Both point at `cfg.Data`. Production `db.Init()` takes the lock file `.fsentry.lock`. Tests that mix old `core` with new aggregates pass `WithNoLockFile()`.
+Every `internal/db/*` package takes this handle. Tests pass `WithNoLockFile()`.
 
 ## On-disk layout (production)
 
@@ -34,7 +35,7 @@ DB root = `cfg.Data` (`DeckBuilderData`, or `~/DeckBuilderData` on macOS).
 <data>/
   settings.json          # db/settings entry (v0.1 GetEntry/CreateEntry)
   .fsentry.lock          # v0.1 inter-process lock
-  games/                 # created by db/core.Init (legacy CreateFolder)
+  games/                 # created by db/core.Init (CreateFolder)
     <gameId>/            # folder + .info.json (description, image URL)
       image.bin
       <collectionId>/

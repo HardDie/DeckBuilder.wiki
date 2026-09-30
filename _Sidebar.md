@@ -1,5 +1,14 @@
 **[DeckBuilder](Home)**
 
+Using the app
+
+- [Guide](Guide)
+- [Steam Cloud](Steam-Cloud)
+
+Developing
+
+- [Internals](Internals)
+- [Generation](Generation)
 - [Overview](Overview)
 - [Application](Application)
 - [Config](Config)

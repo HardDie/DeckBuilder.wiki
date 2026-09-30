@@ -1,17 +1,12 @@
 # `internal/db`
 
+Developer reference. The map of the project is [Internals](Internals).
+
 Maps catalog aggregates to fsentry. Each package: `contract.go` (interface + request structs), `db.go`, sometimes `model.go` (JSON payload in `.info.json`).
 
-`internal/db/legacy` is leftover from an earlier migration experiment; do not use it for new code.
+## Handle
 
-## Two store types
-
-| Package | Handle | Library |
-|---|---|---|
-| `core`, `card` | `fsentry.IFSEntry` | `internal/fsentry` (copied v0.0.11) |
-| `settings`, `game`, `collection`, `deck` | `*fsentry.DB` | `github.com/HardDie/fsentry` v0.1.x |
-
-Callers: `application.Get` and service tests. Repositories depend only on the **interfaces** in `contract.go`.
+All packages take `*fsentry.DB` from `github.com/HardDie/fsentry` v0.1.6 (`New` + `Init`). Callers: `application.Get` and service tests. Repositories depend only on the **interfaces** in `contract.go`.
 
 ## Field: `gamesPath`
 
@@ -41,7 +36,7 @@ Omitting `gamesPath` would put games next to `settings.json`. Do not confuse it 
 
 | Method | Meaning | Used by |
 |---|---|---|
-| `Init` | legacy `Init` + `CreateFolder("games")` (ignore exist) | `application.Get`, tests |
+| `Init` | `Init` + `CreateFolder[any]("games", nil)` (ignore exist) | `application.Get`, tests |
 | `Drop` | delete whole store root | tests cleanup |
 
 ## `settings`
@@ -70,7 +65,7 @@ No `gamesPath`. One JSON **entry** named `settings`.
 |---|---|---|
 | `Create` / `Get` / `List` / `Move` / `Update` / `Delete` | folder CRUD under `games/` | game repository |
 | `Duplicate` | `DuplicateFolder` | repository Duplicate |
-| `UpdateInfo` | `UpdateFolderNameWithoutTimestamp` (renames folder, keeps timestamps) | repository Import |
+| `Export` / `Import` | `ExportFolder` / `ImportFolder` under `games/` | repository Export/Import |
 | `ImageCreate` / `Get` / `Delete` | binary `"image"` | repository images |
 
 `model`: `Description`, `Image` as `fsentry.QuotedString` (double-encoded JSON strings for display text).
@@ -97,11 +92,11 @@ Used by collection repository and as a parent lookup from `db/deck`.
 
 Used by deck repository and as parent from `db/card`.
 
-## `card` (legacy handle)
+## `card`
 
 | Field | Meaning |
 |---|---|
-| `db` | `IFSEntry` (old API) |
+| `db` | `*fsentry.DB` |
 | `gamesPath` | `"games"` |
 | `deck` | parent deck (existence check) |
 
@@ -110,7 +105,5 @@ Cards are **not** folders. The `cards` folder payload is `map[id]*model`. Images
 | Method | Disk | Used by |
 |---|---|---|
 | `Create`/`Update`/`Delete` | `UpdateFolder("cards", list, gamesPath, game, collection, deck)` | card repository |
-| `List`/`Get` | read that folder payload | repository |
+| `List`/`Get` | `GetFolder[map[int64]*model]("cards", …)` | repository |
 | `Image*` | `CreateBinary`/`GetBinary`/`RemoveBinary` under `…/cards` | repository |
-
-Until this package moves to `*fsentry.DB`, `application` must keep constructing `fs`.

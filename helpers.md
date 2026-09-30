@@ -1,5 +1,7 @@
 # Helpers and other `internal/` packages
 
+Developer reference. The map of the project is [Internals](Internals).
+
 ## `internal/errors`
 
 Sentinel errors (`GameExist`, `BadName`, …) with optional HTTP status. `.AddMessage` / `.HTTP` for wrapping. `IfErrorLog` logs and continues.
@@ -8,7 +10,7 @@ Servers call `network.ResponseError` with these. db maps fsentry `ErrExist` / `E
 
 ## `internal/network`
 
-JSON envelope `{ data, meta, error }`. `Response`, `ResponseError`, `RequestToObject`. Also opens the browser on non-debug start (`cmd` via application/network).
+JSON envelope `{ data, meta, error }`. `Response`, `ResponseError`, `RequestToObject`.
 
 ## `internal/logger`
 
@@ -16,7 +18,7 @@ JSON envelope `{ data, meta, error }`. `Response`, `ResponseError`, `RequestToOb
 
 ## `internal/fs`
 
-OS files: zip archive/unarchive game folders, write generate outputs, JSON helpers. Used by **game repository** export/import and **generator**, not by `internal/db`.
+OS files: write generate outputs, JSON helpers. Used by **generator**, image, and network. Game export/import uses fsentry `ExportFolder` / `ImportFolder`.
 
 ## `internal/images`
 
@@ -28,15 +30,11 @@ Lays out TTS 10×7 sheets, last cell hidden/back. Used only by **generator**.
 
 ## `internal/progress`
 
-Process-wide generate status (`empty`, `in_progress`, `done`, `error`). `GET /api/system/status` **clears** `done`/`error` after read. Used by generator (write) and system server (read).
+Process-wide generate status (`empty`, `in_progress`, `done`, `error`). System `Status` **clears** `done`/`error` after read. Used by generator (write) and the system binding (read).
 
 ## `internal/utils`
 
-`NameToID`, multipart file extract, sort helpers, `Allocate`. Used across servers, services, db (legacy card timestamps).
-
-## `internal/fsentry`
-
-Vendored v0.0.11 (`NewFSEntry`, `IFSEntry`, `pkg/fsentry_error`, `pkg/fsentry_types`). Only `db/core` and `db/card` (and their tests) should keep importing this. New aggregates use `github.com/HardDie/fsentry`.
+`NameToID`, multipart file extract, sort helpers, `Allocate`, `NormalizeTimestamps`. Used across servers, services, repositories. `NormalizeTimestamps` fills preview null/empty `createdAt`/`updatedAt` when mapping to entities; it does not rewrite files ([ADR 009](../architecture/009-catalog-timestamps.md)).
 
 ## `internal/logger`, `internal/network` callers
 

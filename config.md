@@ -1,13 +1,14 @@
 # `internal/config`
 
-Process-wide paths and generate limits. Constructed once via `config.Get(debugFlag, version)`.
+Developer reference. The map of the project is [Internals](Internals).
+
+Process-wide paths and generate limits. Constructed once via `config.Get(version)`.
 
 ## Fields
 
 | Field | Meaning |
 |---|---|
-| `Debug` | `-debug`: skip browser open; `/system/quit` is a no-op |
-| `Version` | String from ldflags / `debug.ReadBuildInfo` |
+| `Version` | Exact git tag, 12-character commit hash, or `dev` |
 | `Data` | fsentry root (`DeckBuilderData` or `~/DeckBuilderData` on darwin) |
 | `Game` | Relative catalog folder name, always `"games"` |
 | `Cache` | `"cache"` (config only today) |

@@ -1,28 +1,49 @@
 # DeckBuilder wiki
 
-Developer notes for the **Go HTTP backend**. The GUI is a separate repo. Product intro and TTS Saved Objects path: [README](https://github.com/HardDie/DeckBuilder#readme). HTTP contract and agent rules: [CURSOR.md](https://github.com/HardDie/DeckBuilder/blob/master/CURSOR.md).
+Two guides. Pick the one that matches why you opened this.
+
+| | Start here | What it is |
+|---|---|---|
+| Using the app | [Guide](Guide) | What the app does, how the four levels work, and why it is a better place to build a card game than the editor inside Tabletop Simulator |
+| | [Steam Cloud](Steam-Cloud) | Upload a rendered table's images and swap local paths for Steam Cloud URLs |
+| Developing | [Internals](Internals) | Each layer, from the Wails window down to the files on disk |
+| | [Generation](Generation) | How Render draws sheets and writes the TTS JSON |
+
+The pictures in the guide are an example catalog from [The Binding of Isaac: Four Souls](https://foursouls.com/).
+
+Product intro and the Saved Objects copy path also live in the [README](https://github.com/HardDie/DeckBuilder#readme). HTTP contracts and agent rules: [CURSOR.md](https://github.com/HardDie/DeckBuilder/blob/master/CURSOR.md). Decisions: [docs/architecture](https://github.com/HardDie/DeckBuilder/tree/master/docs/architecture).
+
+## Developer reference
+
+These pages are the field notes. [Internals](Internals) is the map.
 
 | Page | What it covers |
 |---|---|
-| [Overview](Overview) | Request flow, two fsentry handles, on-disk layout, IDs |
+| [Overview](Overview) | Request flow, fsentry handle, on-disk layout, IDs |
 | [Application](Application) | Composition root in `internal/application` |
 | [Config](Config) | Paths, generate limits, `Games()` vs `gamesPath` |
-| [API](API) | Route registration and swagger types |
+| [API](API) | Route registration |
 | [Servers](Servers) | HTTP adapters |
 | [Services](Services) | Rules: catalog, generate, search, replace, system, TTS |
 | [Repositories](Repositories) | Images, zip, config paths |
 | [DB](DB) | fsentry mapping, fields, methods, callers |
 | [Entities and DTOs](Entities-and-DTOs) | Domain vs GUI JSON vs TTS JSON |
 | [Helpers](Helpers) | errors, network, fs, images, progress, page_drawer |
-| [Cmd and tools](Cmd-and-tools) | `cmd/deck_builder`, `web/`, `tools/` |
+| [Cmd and tools](Cmd-and-tools) | `cmd/deck_builder`, root Wails window, `tools/` |
 
-## Layer rule
+## Publishing these pages
 
-```text
-cmd → application → api + servers → services → repositories → db
-                                      ↘ generator uses page_drawer, tts_entity, progress, fs
+The markdown in `docs/wiki/` is the source for the GitHub wiki (`https://github.com/HardDie/DeckBuilder/wiki`). Copy the pages and the `images/` folder into the wiki git remote:
+
+```bash
+git clone https://github.com/HardDie/DeckBuilder.wiki.git
+cp /path/to/DeckBuilder/docs/wiki/*.md DeckBuilder.wiki/
+mkdir -p DeckBuilder.wiki/images
+cp -R /path/to/DeckBuilder/docs/wiki/images/. DeckBuilder.wiki/images/
+cd DeckBuilder.wiki
+git add .
+git commit -m "Sync wiki from repo docs/wiki/"
+git push
 ```
 
-Servers must not import fsentry. `internal/api` must not contain business rules.
-
-Decisions: [docs/architecture](https://github.com/HardDie/DeckBuilder/tree/master/docs/architecture). Scenarios: [docs/use-cases](https://github.com/HardDie/DeckBuilder/tree/master/docs/use-cases).
+GitHub wiki links in these files are **page slugs without `.md`**, for example `[Guide](Guide)`. Images use a relative path such as `images/screen-games.png`.
